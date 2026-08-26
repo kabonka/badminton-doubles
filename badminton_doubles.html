@@ -92,6 +92,20 @@
   .tier-A{background:var(--tier-a)}
   .tier-B{background:var(--tier-b)}
   .tier-未{background:#c4c4c4}
+  /* 蝴蝶图：左胜场 / 中选手+胜率 / 右负场 */
+  .butterfly{margin-top:4px}
+  .bf-head{display:grid;grid-template-columns:1fr 132px 1fr;font-size:12px;color:var(--muted);font-weight:700;padding:0 4px 6px;text-align:center}
+  .bf-row{display:grid;grid-template-columns:1fr 132px 1fr;align-items:center;gap:6px;padding:5px 0;border-top:1px solid var(--line)}
+  .bf-side{display:flex;align-items:center;gap:6px;min-width:0}
+  .bf-left{justify-content:flex-end}
+  .bf-right{justify-content:flex-start}
+  .bf-bar{height:18px;border-radius:5px;flex:0 0 auto;min-width:2px}
+  .bf-win{background:linear-gradient(to right,#bfe6cd,var(--primary))}
+  .bf-lose{background:linear-gradient(to right,var(--lose),#f0b9b3)}
+  .bf-val{font-weight:800;font-size:14px;color:var(--text);flex:0 0 auto}
+  .bf-center{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-width:0}
+  .bf-name{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:132px}
+  .bf-rate{font-size:12px;color:var(--muted);margin-top:2px;display:flex;align-items:center;gap:4px}
   .tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
   .tab{background:#eef6f0;color:var(--muted);border-radius:8px;padding:6px 14px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid transparent}
   .tab.active{background:var(--primary);color:#fff}
@@ -223,7 +237,7 @@
         <details>
           <summary>排名规则 & 算法说明</summary>
           <ul>
-            <li><b>个人排名</b>：胜场数优先；胜场相同比<b>净胜分</b>；再比总得分。</li>
+            <li><b>个人排名（蝴蝶图）</b>：依<b>胜率</b>由高到低排序；胜率相同比胜场数、再比净胜分。左条=胜场，右条=负场，中为选手+胜率+等级。</li>
             <li><b>等级评估</b>：按胜率分 S/A/B 三级——S≥75%、A≥50%、B&lt;50%；未赛为 –。</li>
             <li><b>组合排名</b>：以「两人搭档」为单位累计胜场 / 净胜分。</li>
             <li><b>每人明细</b>：列出该选手的每位搭档与每位对手及交手次数。</li>
@@ -550,12 +564,26 @@ function updateStats(){
 function renderRanking(){
   if(state._curTab==='players'){
     const stats=computeStats();
-    const arr=[...stats].sort((x,y)=>y.wins-x.wins||y.pd-x.pd||y.pf-x.pf||x.name.localeCompare(y.name,'zh'));
-    let html='<table class="rktable"><thead><tr><th>排名</th><th class="name">选手</th><th>场次</th><th>胜</th><th>负</th><th>胜率</th><th>等级</th><th>得失分</th><th>净胜</th></tr></thead><tbody>';
-    if(!arr.length)html+='<tr><td colspan="9" class="empty">暂无数据</td></tr>';
-    arr.forEach((s,k)=>{const wr=s.games?Math.round(s.wins/s.games*100):0;const tier=getTier(s.games,s.wins);
-      html+=`<tr><td class="rank">${k+1}</td><td class="name">${esc(s.name)}${normGender(s.gender)?` <i class="g">${esc(normGender(s.gender))}</i>`:(s.gender?` <i class="g">${esc(s.gender)}</i>`:'')}</td><td>${s.games}</td><td>${s.wins}</td><td>${s.losses}</td><td>${wr}%</td><td><span class="tier tier-${tier}">${tier}</span></td><td>${s.pf}-${s.pa}</td><td><b style="color:${s.pd>=0?'var(--primary-dark)':'#b9443a'}">${s.pd>0?'+':''}${s.pd}</b></td></tr>`;});
-    html+='</tbody></table>';
+    const arr=[...stats].sort((x,y)=>{
+      const wrx=x.games?x.wins/x.games:0,wry=y.games?y.wins/y.games:0;
+      return wry-wrx||y.wins-x.wins||y.pd-x.pd||x.name.localeCompare(y.name,'zh');
+    });
+    const maxv=Math.max(1,...arr.map(s=>Math.max(s.wins,s.losses)));
+    let html='<div class="butterfly">';
+    html+='<div class="bf-head"><span class="bf-h-l">胜场</span><span class="bf-h-c">选手 · 胜率</span><span class="bf-h-r">负场</span></div>';
+    if(!arr.length)html+='<p class="empty">暂无数据</p>';
+    arr.forEach((s,k)=>{
+      const wr=s.games?Math.round(s.wins/s.games*100):0;
+      const tier=getTier(s.games,s.wins);
+      const wpct=Math.round(s.wins/maxv*100),lpct=Math.round(s.losses/maxv*100);
+      const ng=normGender(s.gender);
+      html+=`<div class="bf-row">`+
+        `<div class="bf-side bf-left"><span class="bf-val">${s.wins}</span><div class="bf-bar bf-win" style="width:${wpct}%"></div></div>`+
+        `<div class="bf-center"><span class="bf-name">${esc(s.name)}${ng?` <i class="g">${esc(ng)}</i>`:(s.gender?` <i class="g">${esc(s.gender)}</i>`:'')}</span><span class="bf-rate"><span class="tier tier-${tier}">${tier}</span>${wr}%</span></div>`+
+        `<div class="bf-side bf-right"><div class="bf-bar bf-lose" style="width:${lpct}%"></div><span class="bf-val">${s.losses}</span></div>`+
+      `</div>`;
+    });
+    html+='</div>';
     document.getElementById('rankPlayers').innerHTML=html;
   }else if(state._curTab==='teams'){
     const teams={};
