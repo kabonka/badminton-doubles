@@ -71,7 +71,7 @@
   .team.lose{background:var(--lose);color:#b9443a}
   .vs{color:var(--muted);font-size:11px;font-weight:700}
   .score{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:9px}
-  .score input{width:62px;text-align:center;padding:7px;font-size:18px;font-weight:700;color:var(--text);
+  .score input{width:74px;text-align:center;padding:7px;font-size:18px;font-weight:700;color:var(--text);
     background:#fff;border:1.5px solid #b6d7c1;border-radius:9px}
   .score input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(46,158,91,.15)}
   .score input::placeholder{color:#c8ddd0;font-weight:400}
@@ -122,7 +122,7 @@
     .card h2{font-size:14px}
     .matches{grid-template-columns:1fr}
     input,select,button{font-size:16px}
-    .score input{width:72px;padding:9px;font-size:20px}
+    .score input{width:88px;padding:9px;font-size:20px}
     .colon{font-size:20px}
     .teams{font-size:14px}
     .rktable{font-size:12px}
@@ -466,11 +466,10 @@ function renderSchedule(){
     byRound[r].forEach(m=>{
       const i=m._idx;
       const ta=m.teamA.map(ply).join(' / '),tb=m.teamB.map(ply).join(' / ');
-      const a=m.scoreA,b=m.scoreB;let clsA='',clsB='',badge='';
-      if(a!=null&&b!=null&&a!==''&&b!==''){const A=+a,B=+b;if(A>B){clsA=' win';clsB=' lose';badge='<span class="badge win">A 胜</span>';}else if(B>A){clsB=' win';clsA=' lose';badge='<span class="badge win">B 胜</span>';}else badge='<span class="badge draw">平</span>';}
-      else badge='<span class="badge pending">未赛</span>';
-      html+=`<div class="match"><button class="del" title="移除对阵" onclick="removeMatch(${i})">×</button><div class="teams"><span class="team${clsA}">${ta}</span><span class="vs">VS</span><span class="team${clsB}">${tb}</span></div>
-      <div class="score"><input type="number" min="0" data-mid="${i}" data-side="A" value="${a==null?'':a}" placeholder="–" oninput="onScore(this)"><span class="colon">:</span><input type="number" min="0" data-mid="${i}" data-side="B" value="${b==null?'':b}" placeholder="–" oninput="onScore(this)">${badge}</div></div>`;
+      const a=m.scoreA,b=m.scoreB;let clsA='',clsB='',badgeCls='pending',badgeTxt='未赛';
+      if(a!=null&&b!=null&&a!==''&&b!==''){const A=+a,B=+b;if(A>B){clsA=' win';clsB=' lose';badgeCls='win';badgeTxt='A 胜';}else if(B>A){clsB=' win';clsA=' lose';badgeCls='win';badgeTxt='B 胜';}else{badgeCls='draw';badgeTxt='平';}}
+      html+=`<div class="match" data-i="${i}"><button class="del" title="移除对阵" onclick="removeMatch(${i})">×</button><div class="teams"><span class="team teamA${clsA}">${ta}</span><span class="vs">VS</span><span class="team teamB${clsB}">${tb}</span></div>
+      <div class="score"><input type="text" inputmode="numeric" pattern="[0-9]*" min="0" data-mid="${i}" data-side="A" value="${a==null?'':a}" placeholder="–" oninput="onScore(this)"><span class="colon">:</span><input type="text" inputmode="numeric" pattern="[0-9]*" min="0" data-mid="${i}" data-side="B" value="${b==null?'':b}" placeholder="–" oninput="onScore(this)"><span class="badge ${badgeCls}" data-badge>${badgeTxt}</span></div></div>`;
     });
     html+='</div>';
   });
@@ -478,9 +477,25 @@ function renderSchedule(){
 }
 function onScore(el){
   const i=+el.dataset.mid,side=el.dataset.side;
-  const v=el.value.trim();
+  let v=el.value.replace(/[^0-9]/g,'');            // 仅保留数字，兼容手写/拼音键盘
+  if(v!==el.value)el.value=v;
   state.matches[i][side==='A'?'scoreA':'scoreB']=v===''?null:v;
-  save();renderSchedule();updateStats();
+  save();
+  // 仅就地更新该场的胜负号与徽章，避免重建输入框导致两位数输不进
+  const card=el.closest('.match');
+  if(card){
+    const m=state.matches[i];
+    const a=m.scoreA,b=m.scoreB;
+    const ta=card.querySelector('.teamA'),tb=card.querySelector('.teamB'),badge=card.querySelector('[data-badge]');
+    ta.classList.remove('win','lose');tb.classList.remove('win','lose');
+    if(a!=null&&b!=null&&a!==''&&b!==''){
+      const A=+a,B=+b;
+      if(A>B){ta.classList.add('win');tb.classList.add('lose');badge.className='badge win';badge.textContent='A 胜';}
+      else if(B>A){tb.classList.add('win');ta.classList.add('lose');badge.className='badge win';badge.textContent='B 胜';}
+      else{badge.className='badge draw';badge.textContent='平';}
+    }else{badge.className='badge pending';badge.textContent='未赛';}
+  }
+  updateStats();
 }
 function removeMatch(idx){
   if(!confirm('移除这场对阵？'))return;
