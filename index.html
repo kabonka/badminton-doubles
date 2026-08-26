@@ -158,6 +158,7 @@
         </div>
         <div class="actions">
           <button class="btn-primary" onclick="addPlayer()">+ 添加选手</button>
+          <button class="btn-ghost btn-sm" onclick="loadDefaults()">载入默认名单</button>
         </div>
         <div id="playersList"></div>
         <p class="hint" id="pcount"></p>
@@ -251,6 +252,12 @@
 
 <script>
 const STORE='bd_v1';
+const DEFAULT_PLAYERS=[
+  {name:'往往',gender:'M'},{name:'kenny',gender:'M'},{name:'Kabonka',gender:'F'},
+  {name:'jaden很淡',gender:'M'},{name:'慧如OA',gender:'F'},{name:'Jimmy',gender:'M'},
+  {name:'果果',gender:'M'},{name:'Semon',gender:'M'},{name:'CarL',gender:'M'},
+  {name:'颖颖',gender:'F'},{name:'小可',gender:'F'},{name:'郭荣裕',gender:'M'},{name:'吴明谕',gender:'M'}
+];
 const state={players:[],matches:[],restrictions:[],settings:{numMatches:null,pmode:'none'},_curTab:'players'};
 
 /* ---------- 工具 ---------- */
@@ -266,7 +273,28 @@ function normGender(g){
 function ply(i){const p=state.players[i];const g=normGender(p.gender);return esc(p.name)+(g?` <i class="g">${esc(g)}</i>`:(p.gender?` <i class="g">${esc(p.gender)}</i>`:''));}
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1800);}
 function save(){try{localStorage.setItem(STORE,JSON.stringify({players:state.players,matches:state.matches,restrictions:state.restrictions,settings:state.settings}));}catch(e){}}
-function load(){try{const d=JSON.parse(localStorage.getItem(STORE));if(d){state.players=d.players||[];state.matches=d.matches||[];state.restrictions=d.restrictions||[];state.settings=Object.assign({numMatches:null,pmode:'none'},d.settings||{});if(state.matches.length)assignRounds();}}catch(e){}}
+function load(){
+  try{
+    const raw=localStorage.getItem(STORE);
+    if(!raw){
+      state.players=DEFAULT_PLAYERS.map(p=>({id:Date.now()+Math.random(),name:p.name,gender:p.gender}));
+      save();return;
+    }
+    const d=JSON.parse(raw);
+    if(d){
+      state.players=d.players||[];state.matches=d.matches||[];state.restrictions=d.restrictions||[];
+      state.settings=Object.assign({numMatches:null,pmode:'none'},d.settings||{});
+      if(state.matches.length)assignRounds();
+    }
+  }catch(e){}
+}
+function loadDefaults(){
+  if(!confirm('载入默认 13 人名单将覆盖当前选手列表与对阵，确定？'))return;
+  state.players=DEFAULT_PLAYERS.map(p=>({id:Date.now()+Math.random(),name:p.name,gender:p.gender}));
+  state.matches=[];state.restrictions=[];state.settings={numMatches:null,pmode:'none'};
+  save();renderAll();updateSuggestion();
+  toast('已载入默认名单（13 人）');
+}
 
 /* ---------- 选手 ---------- */
 function setGender(g){document.getElementById('pgender').value=g;}
