@@ -96,13 +96,16 @@
   .butterfly{margin-top:4px}
   .bf-head{display:grid;grid-template-columns:1fr 132px 1fr;font-size:12px;color:var(--muted);font-weight:700;padding:0 4px 6px;text-align:center}
   .bf-row{display:grid;grid-template-columns:1fr 132px 1fr;align-items:center;gap:6px;padding:5px 0;border-top:1px solid var(--line)}
-  .bf-side{display:flex;align-items:center;gap:6px;min-width:0}
+  .bf-side{display:flex;align-items:center;gap:4px;min-width:0}
   .bf-left{justify-content:flex-end}
   .bf-right{justify-content:flex-start}
-  .bf-bar{height:18px;border-radius:5px;flex:0 0 auto;min-width:2px}
+  .bf-val{font-weight:800;font-size:14px;color:var(--text);flex:0 0 20px;text-align:center}
+  .bf-track{flex:1 1 auto;height:18px;display:flex;align-items:center;min-width:0}
+  .bf-left .bf-track{justify-content:flex-end}
+  .bf-right .bf-track{justify-content:flex-start}
+  .bf-bar{height:100%;border-radius:5px;min-width:2px}
   .bf-win{background:linear-gradient(to right,#bfe6cd,var(--primary))}
   .bf-lose{background:linear-gradient(to right,var(--lose),#f0b9b3)}
-  .bf-val{font-weight:800;font-size:14px;color:var(--text);flex:0 0 auto}
   .bf-center{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-width:0}
   .bf-name{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:132px}
   .bf-rate{font-size:12px;color:var(--muted);margin-top:2px;display:flex;align-items:center;gap:4px}
@@ -578,9 +581,9 @@ function renderRanking(){
       const wpct=Math.round(s.wins/maxv*100),lpct=Math.round(s.losses/maxv*100);
       const ng=normGender(s.gender);
       html+=`<div class="bf-row">`+
-        `<div class="bf-side bf-left"><span class="bf-val">${s.wins}</span><div class="bf-bar bf-win" style="width:${wpct}%"></div></div>`+
+        `<div class="bf-side bf-left"><span class="bf-val">${s.wins}</span><div class="bf-track"><div class="bf-bar bf-win" style="width:${wpct}%" title="胜 ${s.wins}"></div></div></div>`+
         `<div class="bf-center"><span class="bf-name">${esc(s.name)}${ng?` <i class="g">${esc(ng)}</i>`:(s.gender?` <i class="g">${esc(s.gender)}</i>`:'')}</span><span class="bf-rate"><span class="tier tier-${tier}">${tier}</span>${wr}%</span></div>`+
-        `<div class="bf-side bf-right"><div class="bf-bar bf-lose" style="width:${lpct}%"></div><span class="bf-val">${s.losses}</span></div>`+
+        `<div class="bf-side bf-right"><div class="bf-track"><div class="bf-bar bf-lose" style="width:${lpct}%" title="负 ${s.losses}"></div></div><span class="bf-val">${s.losses}</span></div>`+
       `</div>`;
     });
     html+='</div>';
