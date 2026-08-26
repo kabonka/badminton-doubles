@@ -293,10 +293,7 @@ function save(){try{localStorage.setItem(STORE,JSON.stringify({players:state.pla
 function load(){
   try{
     const raw=localStorage.getItem(STORE);
-    if(!raw){
-      state.players=DEFAULT_PLAYERS.map(p=>({id:Date.now()+Math.random(),name:p.name,gender:p.gender}));
-      save();return;
-    }
+    if(!raw){ runDefaultDemo(); return; }
     const d=JSON.parse(raw);
     if(d){
       state.players=d.players||[];state.matches=d.matches||[];state.restrictions=d.restrictions||[];
@@ -305,12 +302,27 @@ function load(){
     }
   }catch(e){}
 }
-function loadDefaults(){
-  if(!confirm('载入默认 13 人名单将覆盖当前选手列表与对阵，确定？'))return;
+function fillRandomScores(){
+  for(const m of state.matches){
+    const w=Math.random()<0.5;
+    const win=11+Math.floor(Math.random()*11);          // 11..21
+    const lose=Math.floor(Math.random()*win);            // 0..win-1
+    if(w){m.scoreA=win;m.scoreB=lose;}else{m.scoreA=lose;m.scoreB=win;}
+  }
+  save();renderSchedule();updateStats();
+}
+function runDefaultDemo(){
   state.players=DEFAULT_PLAYERS.map(p=>({id:Date.now()+Math.random(),name:p.name,gender:p.gender}));
-  state.matches=[];state.restrictions=[];state.settings={numMatches:null,pmode:'none'};
+  state.matches=[];state.restrictions=[];state.settings={numMatches:null,pmode:'female'};
+  document.getElementById('pmode').value='female';
+  generateSchedule(12,'female');
+  fillRandomScores();
   save();renderAll();updateSuggestion();
-  toast('已载入默认名单（13 人）');
+  toast('已载入默认名单并生成（优先女双）+ 随机比分');
+}
+function loadDefaults(){
+  if(!confirm('载入默认 13 人名单并自动生成（优先女双）+ 随机比分，将覆盖当前数据，确定？'))return;
+  runDefaultDemo();
 }
 
 /* ---------- 选手 ---------- */
